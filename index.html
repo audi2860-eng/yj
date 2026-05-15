@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSV 부서별 집계 도구</title>
+  <style>
+    :root {
+      --primary: #1f4e79;
+      --primary-dark: #173b5c;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --border: #d7dee8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --success-bg: #e9f8ef;
+      --success-text: #146c2e;
+      --error-bg: #fff1f1;
+      --error-text: #b42318;
+      --info-bg: #eef6ff;
+      --info-text: #1f4e79;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 36px 18px 60px;
+    }
+
+    .header {
+      margin-bottom: 22px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #e8eef7;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      letter-spacing: -0.04em;
+      color: #102a43;
+    }
+
+    .desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      padding: 24px;
+      margin-top: 18px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 19px;
+      color: #102a43;
+      letter-spacing: -0.03em;
+    }
+
+    .upload-box {
+      border: 2px dashed #b7c5d8;
+      border-radius: 16px;
+      padding: 24px;
+      background: #fbfdff;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 15px;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: #e8eef7;
+      color: var(--primary);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .message {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      white-space: pre-line;
+    }
+
+    .message.info {
+      display: block;
+      background: var(--info-bg);
+      color: var(--info-text);
+    }
+
+    .message.success {
+      display: block;
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .message.error {
+      display: block;
+      background: var(--error-bg);
+      color: var(--error-text);
+    }
+
+    .result-meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .meta-item {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fbfdff;
+    }
+
+    .meta-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .meta-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+    }
+
+    th,
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      background: #eef3f9;
+      color: #102a43;
+      font-weight: 800;
+    }
+
+    td.num,
+    th.num {
+      text-align: right;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      padding: 20px;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fbfdff;
+    }
+
+    .notice {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 640px) {
+      h1 {
+        font-size: 24px;
+      }
+
+      .card {
+        padding: 18px;
+      }
+
+      .result-meta {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="header">
+      <div class="badge">업무자동화 도구</div>
+      <h1>CSV 부서별 집계 도구</h1>
+      <p class="desc">직원 명단 CSV를 업로드하면 부서별 인원수와 평균 근속연수를 집계하고 결과 CSV로 다운로드합니다.</p>
+    </header>
+
+    <section class="card">
+      <h2 class="section-title">1. CSV 파일 업로드</h2>
+      <div class="upload-box">
+        <input id="csvFile" type="file" accept=".csv,text/csv" />
+        <div class="button-row">
+          <button id="aggregateBtn" class="btn-primary" type="button">집계하기</button>
+          <button id="downloadBtn" class="btn-secondary" type="button" disabled>CSV 다운로드</button>
+        </div>
+        <div id="message" class="message"></div>
+        <p class="notice">입력 CSV 필수 컬럼: 성명, 부서, 직급, 근속연수</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">2. 집계 결과</h2>
+      <div id="resultArea" class="empty-state">CSV 파일을 업로드한 뒤 [집계하기] 버튼을 누르면 결과가 표시됩니다.</div>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("csvFile");
+    const aggregateBtn = document.getElementById("aggregateBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const messageBox = document.getElementById("message");
+    const resultArea = document.getElementById("resultArea");
+
+    let latestSummary = [];
+    let latestCsvText = "";
+
+    aggregateBtn.addEventListener("click", handleAggregate);
+    downloadBtn.addEventListener("click", downloadResultCsv);
+
+    function setMessage(type, text) {
+      messageBox.className = "message " + type;
+      messageBox.textContent = text;
+    }
+
+    function clearMessage() {
+      messageBox.className = "message";
+      messageBox.textContent = "";
+    }
+
+    function normalizeHeader(value) {
+      return String(value || "").replace(/^\uFEFF/, "").trim();
+    }
+
+    // 쉼표, 큰따옴표, 줄바꿈이 포함된 기본 CSV를 파싱한다.
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const nextChar = text[i + 1];
+
+        if (char === '"') {
+          if (inQuotes && nextChar === '"') {
+            cell += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === "," && !inQuotes) {
+          row.push(cell.trim());
+          cell = "";
+        } else if ((char === "\n" || char === "\r") && !inQuotes) {
+          row.push(cell.trim());
+          cell = "";
+          rows.push(row);
+          row = [];
+
+          if (char === "\r" && nextChar === "\n") {
+            i++;
+          }
+        } else {
+          cell += char;
+        }
+      }
+
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        rows.push(row);
+      }
+
+      return rows.filter(r => r.some(v => String(v || "").trim() !== ""));
+    }
+
+    function validateAndBuildRecords(rows) {
+      if (rows.length < 2) {
+        throw new Error("CSV에 데이터 행이 없습니다.");
+      }
+
+      const headers = rows[0].map(normalizeHeader);
+      const requiredHeaders = ["성명", "부서", "직급", "근속연수"];
+      const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
+
+      if (missingHeaders.length > 0) {
+        throw new Error("필수 컬럼이 없습니다: " + missingHeaders.join(", "));
+      }
+
+      const deptIndex = headers.indexOf("부서");
+      const tenureIndex = headers.indexOf("근속연수");
+      const records = [];
+      let excludedCount = 0;
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        const dept = String(row[deptIndex] || "").trim();
+        const tenureText = String(row[tenureIndex] || "").trim();
+        const tenure = Number(tenureText);
+
+        if (!dept || tenureText === "" || !Number.isFinite(tenure)) {
+          excludedCount++;
+          continue;
+        }
+
+        records.push({ department: dept, tenure });
+      }
+
+      if (records.length === 0) {
+        throw new Error("집계 가능한 유효 데이터가 없습니다.");
+      }
+
+      return {
+        records,
+        totalDataRows: rows.length - 1,
+        excludedCount
+      };
+    }
+
+    // 부서별 인원수와 평균 근속연수를 계산하고 부서명 가나다순으로 정렬한다.
+    function aggregateByDepartment(records) {
+      const groups = new Map();
+
+      records.forEach(record => {
+        if (!groups.has(record.department)) {
+          groups.set(record.department, { department: record.department, count: 0, tenureSum: 0 });
+        }
+        const group = groups.get(record.department);
+        group.count += 1;
+        group.tenureSum += record.tenure;
+      });
+
+      return Array.from(groups.values())
+        .map(group => ({
+          department: group.department,
+          count: group.count,
+          averageTenure: (group.tenureSum / group.count).toFixed(1)
+        }))
+        .sort((a, b) => a.department.localeCompare(b.department, "ko-KR"));
+    }
+
+    function escapeCsvCell(value) {
+      const text = String(value ?? "");
+      if (/[",\r\n]/.test(text)) {
+        return '"' + text.replace(/"/g, '""') + '"';
+      }
+      return text;
+    }
+
+    function buildOutputCsv(summary) {
+      const header = ["부서", "인원수", "평균근속(소수1자리)"];
+      const lines = [header.join(",")];
+
+      summary.forEach(item => {
+        lines.push([
+          escapeCsvCell(item.department),
+          item.count,
+          item.averageTenure
+        ].join(","));
+      });
+
+      return lines.join("\n");
+    }
+
+    function renderResult(summary, meta) {
+      const totalValidRows = meta.totalDataRows - meta.excludedCount;
+      let html = `
+        <div class="result-meta">
+          <div class="meta-item">
+            <div class="meta-label">전체 데이터 행</div>
+            <div class="meta-value">${meta.totalDataRows}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">유효 데이터 행</div>
+            <div class="meta-value">${totalValidRows}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">제외 행</div>
+            <div class="meta-value">${meta.excludedCount}</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>부서</th>
+                <th class="num">인원수</th>
+                <th class="num">평균근속(소수1자리)</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      summary.forEach(item => {
+        html += `
+          <tr>
+            <td>${escapeHtml(item.department)}</td>
+            <td class="num">${item.count}</td>
+            <td class="num">${item.averageTenure}</td>
+          </tr>
+        `;
+      });
+
+      html += `
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      resultArea.className = "";
+      resultArea.innerHTML = html;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function handleAggregate() {
+      clearMessage();
+      downloadBtn.disabled = true;
+      latestSummary = [];
+      latestCsvText = "";
+
+      const file = fileInput.files[0];
+      if (!file) {
+        setMessage("error", "CSV 파일을 먼저 선택해 주세요.");
+        return;
+      }
+
+      const reader = new FileReader();
+
+      reader.onload = function(event) {
+        try {
+          const text = String(event.target.result || "");
+          const rows = parseCsv(text);
+          const metaAndRecords = validateAndBuildRecords(rows);
+          const summary = aggregateByDepartment(metaAndRecords.records);
+          const csvText = buildOutputCsv(summary);
+
+          latestSummary = summary;
+          latestCsvText = csvText;
+
+          renderResult(summary, {
+            totalDataRows: metaAndRecords.totalDataRows,
+            excludedCount: metaAndRecords.excludedCount
+          });
+
+          downloadBtn.disabled = false;
+          setMessage("success", `집계가 완료되었습니다. 부서 ${summary.length}개, 제외 행 ${metaAndRecords.excludedCount}건`);
+        } catch (error) {
+          resultArea.className = "empty-state";
+          resultArea.textContent = "집계 결과가 없습니다.";
+          setMessage("error", error.message || "CSV 처리 중 오류가 발생했습니다.");
+        }
+      };
+
+      reader.onerror = function() {
+        setMessage("error", "파일을 읽는 중 오류가 발생했습니다.");
+      };
+
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function downloadResultCsv() {
+      if (!latestCsvText) {
+        setMessage("error", "다운로드할 집계 결과가 없습니다.");
+        return;
+      }
+
+      // UTF-8 BOM을 추가하여 엑셀에서 한글이 깨지지 않도록 한다.
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + latestCsvText], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "department_summary.csv";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
